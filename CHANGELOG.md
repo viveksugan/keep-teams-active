@@ -2,7 +2,7 @@
 
 ## 1.1.0 - 2026-12-16
 
-- Fixed: the cursor could shift at screen edges; its exact position is now restored.
+- Changed: after a nudge the app now tries to restore the previous cursor position, to avoid drift at screen edges. The result of the restore is not checked.
 - Only one instance can run at a time.
 - High-DPI (system DPI) support.
 - New application icon.

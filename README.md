@@ -41,7 +41,7 @@ For an artist's take on the same theme, see [Mouse Jigglers by Tara Kelton](http
 - Sends no clicks or keystrokes
 - Stops by itself after a time you choose
 - Pauses while the Windows session is locked
-- Leaves the cursor exactly where it was, even at screen edges
+- Tries to put the cursor back where it was after each nudge, including at screen edges
 - Runs as a single instance
 - Minimizes to the notification area
 - No installation, administrator access, startup entry or network use
@@ -62,7 +62,7 @@ Click **Stop** to finish early. Right-click the tray icon for **Show**, **Stop**
 
 ## Verify your download
 
-The executable is not code-signed. Each release includes `SHA256SUMS.txt`; compare it with the output of:
+The executable is **not code-signed**. Each release includes `SHA256SUMS.txt`, which helps detect a corrupted or altered download. It is not a substitute for code signing: it does not prove who built the file, and anyone able to replace the release file could replace the checksum too. Compare it with the output of:
 
 ```powershell
 Get-FileHash .\KeepTeamsActive.exe -Algorithm SHA256
@@ -82,7 +82,7 @@ The result is `dist\KeepTeamsActive.exe`.
 
 ## How it works
 
-The app asks Windows how long you have been idle (`GetLastInputInfo`). Past your interval, it sends a one-pixel mouse move and its reverse (`SendInput`), then restores the exact cursor position.
+The app asks Windows how long you have been idle (`GetLastInputInfo`). Past your interval, it sends a one-pixel mouse move and its reverse (`SendInput`), then tries to restore the previous cursor position. The app does not check whether that restore succeeds.
 
 ## Limitations
 

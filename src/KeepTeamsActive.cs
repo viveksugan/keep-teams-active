@@ -61,7 +61,7 @@ internal static class Native
         return unchecked((uint)Environment.TickCount - info.dwTime) / 1000.0;
     }
 
-    // Moves the mouse and back, then restores the exact position: at a screen
+    // Moves the mouse and back, then tries to restore the position: at a screen
     // edge, or with pointer acceleration, the two moves may not cancel out.
     internal static bool Nudge()
     {
