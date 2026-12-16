@@ -19,5 +19,6 @@ jobs:
       - name: Self-test
         shell: pwsh
         run: |
-          $p = Start-Process dist/MouseKeepAwake.exe -ArgumentList '--self-test' -Wait -PassThru
+          $p = Start-Process dist/KeepTeamsActive.exe -ArgumentList '--self-test' -Wait -PassThru -RedirectStandardOutput test.log
+          Get-Content test.log
           exit $p.ExitCode
