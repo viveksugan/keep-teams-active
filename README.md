@@ -14,9 +14,26 @@
 
 </div>
 
-## Why this exists
+## The Green Dot Paradox
 
-This is a fun project with a serious point: **activity is no measure of work delivered.** If a few lines of C# can look "active", a green dot says very little about what anyone has actually got done. Judge the work, not the dot.
+This is a fun project with a serious point. Human ingenuity has found many ways to keep a status showing "Available":
+
+<div align="center">
+<img src="docs/engineering-a-green-dot.png" alt="Wristwatch, desk fan, dancing flower, Arduino, mouse jiggler and C# code all leading to the same green Available dot. Activity is not productivity: judge the work, not the dot." width="800">
+</div>
+
+| Folk method | Engineering discipline |
+|---|---|
+| Mouse resting on an analogue wristwatch | Horology |
+| Mouse taped to an oscillating desk fan | Electromechanics |
+| Solar-powered dancing flower (we can dream) | Renewable energy |
+| [Arduino mouse wiggler](https://blog.arduino.cc/2017/10/10/an-arduino-mouse-wiggler/) | Embedded systems |
+| Motorised mouse jiggler | Mechatronics |
+| Keep Teams Active | Software engineering |
+
+Different technologies, the same little green dot. If any of these can produce it, the problem is not our ingenuity but what we choose to measure.
+
+For an artist's take on the same theme, see [Mouse Jigglers by Tara Kelton](https://khojstudios.org/project/mouse-jigglers/).
 
 ## Features
 
