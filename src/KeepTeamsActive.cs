@@ -8,8 +8,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Keep Teams Active")]
 [assembly: AssemblyProduct("Keep Teams Active")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyFileVersion("1.1.1.0")]
 
 internal static class Program
 {
@@ -61,20 +61,37 @@ internal static class Native
         return unchecked((uint)Environment.TickCount - info.dwTime) / 1000.0;
     }
 
+    internal delegate bool ReadCursor(out POINT point);
+
+    internal static NudgeResult Nudge()
+    {
+        return Nudge(SendMove, GetCursorPos, SetCursorPos);
+    }
+
     // Moves the mouse and back, then tries to restore the position: at a screen
     // edge, or with pointer acceleration, the two moves may not cancel out.
-    internal static bool Nudge()
+    // The position is read back, because a successful call alone does not prove it.
+    internal static NudgeResult Nudge(Func<bool> send, ReadCursor read, Func<int, int, bool> write)
     {
-        POINT before;
-        bool havePosition = GetCursorPos(out before);
+        POINT before, after;
+        bool havePosition = read(out before);
+        bool sent = send();
+        bool restored = havePosition && write(before.x, before.y)
+                        && read(out after) && after.x == before.x && after.y == before.y;
+        if (!sent) return NudgeResult.Failed;
+        return restored ? NudgeResult.Sent : NudgeResult.SentNotRestored;
+    }
+
+    static bool SendMove()
+    {
         INPUT[] inputs = new INPUT[2];
         inputs[0].mi = new MOUSEINPUT { dx = 1, dwFlags = 1 };
         inputs[1].mi = new MOUSEINPUT { dx = -1, dwFlags = 1 };
-        bool sent = SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT))) == 2;
-        if (havePosition) SetCursorPos(before.x, before.y);
-        return sent;
+        return SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT))) == 2;
     }
 }
+
+internal enum NudgeResult { Failed, Sent, SentNotRestored }
 
 internal enum SessionState { Stopped, Running, Paused, Finished, Failed }
 
@@ -87,11 +104,13 @@ internal sealed class Session
     internal bool Running { get; private set; }
     internal bool Locked { get; set; }
     internal int Nudges { get; private set; }
+    internal bool RestoreFailed { get; private set; }
 
     internal void Start(DateTime now, double idleIntervalSeconds, double minutes)
     {
         Running = true;
         Nudges = 0;
+        RestoreFailed = false;
         interval = idleIntervalSeconds;
         deadline = now.AddMinutes(minutes);
     }
@@ -100,14 +119,16 @@ internal sealed class Session
 
     internal int MinutesLeft(DateTime now) { return (int)Math.Ceiling((deadline - now).TotalMinutes); }
 
-    internal SessionState Tick(DateTime now, double idleSeconds, Func<bool> nudge)
+    internal SessionState Tick(DateTime now, double idleSeconds, Func<NudgeResult> nudge)
     {
         if (!Running) return SessionState.Stopped;
         if (now >= deadline) { Stop(); return SessionState.Finished; }
         if (Locked) return SessionState.Paused;
         if (idleSeconds >= interval)
         {
-            if (!nudge()) { Stop(); return SessionState.Failed; }
+            NudgeResult result = nudge();
+            if (result == NudgeResult.Failed) { Stop(); return SessionState.Failed; }
+            RestoreFailed = result == NudgeResult.SentNotRestored;
             Nudges++;
         }
         return SessionState.Running;
@@ -214,7 +235,7 @@ internal sealed class MainForm : Form
             case SessionState.Finished: Stop(); status.Text = "Stopped - timer finished"; break;
             case SessionState.Failed: Stop(); status.Text = "Stopped - Windows could not send mouse input."; break;
             case SessionState.Paused: status.Text = "Paused while the Windows session is locked."; break;
-            case SessionState.Running: status.Text = "Running - " + session.MinutesLeft(now) + " min left\nMouse nudges: " + session.Nudges; break;
+            case SessionState.Running: status.Text = "Running - " + session.MinutesLeft(now) + " min left\nMouse nudges: " + session.Nudges + (session.RestoreFailed ? " - cursor position not restored" : ""); break;
         }
     }
 }

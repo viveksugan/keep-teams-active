@@ -17,8 +17,9 @@ internal static class Tests
     internal static int Run()
     {
         DateTime t = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        Func<bool> ok = delegate { return true; };
-        Func<bool> fail = delegate { return false; };
+        Func<NudgeResult> ok = delegate { return NudgeResult.Sent; };
+        Func<NudgeResult> fail = delegate { return NudgeResult.Failed; };
+        Func<NudgeResult> drift = delegate { return NudgeResult.SentNotRestored; };
 
         Check(Marshal.SizeOf(typeof(Native.INPUT)) == (IntPtr.Size == 8 ? 40 : 28), "INPUT struct size");
         Check(Native.IdleSeconds() >= 0, "idle time can be read");
@@ -46,7 +47,27 @@ internal static class Tests
         s.Start(t, 60, 5);
         Check(s.Tick(t, 60, fail) == SessionState.Failed && !s.Running && s.Nudges == 0, "stops when input cannot be sent");
 
+        s.Start(t, 60, 5);
+        Check(s.Tick(t, 60, drift) == SessionState.Running && s.RestoreFailed && s.Nudges == 1, "keeps running and flags a failed restore");
+        Check(s.Tick(t, 60, ok) == SessionState.Running && !s.RestoreFailed, "flag clears after a good restore");
+
+        Check(FakeNudge(true, true, 0) == NudgeResult.Sent, "restore verified");
+        Check(FakeNudge(true, false, 0) == NudgeResult.SentNotRestored, "restore call fails");
+        Check(FakeNudge(true, true, 1) == NudgeResult.SentNotRestored, "restore call succeeds but cursor differs");
+        Check(FakeNudge(false, true, 0) == NudgeResult.SentNotRestored, "cursor cannot be read");
+        Check(Native.Nudge(delegate { return false; }, delegate(out Native.POINT p) { p = new Native.POINT(); return true; },
+                           delegate(int x, int y) { return true; }) == NudgeResult.Failed, "send failure is reported");
+
         return failures;
+    }
+
+    static NudgeResult FakeNudge(bool canRead, bool canWrite, int offset)
+    {
+        int reads = 0;
+        return Native.Nudge(
+            delegate { return true; },
+            delegate(out Native.POINT p) { p = new Native.POINT(); p.x = reads++ == 0 ? 0 : offset; return canRead; },
+            delegate(int x, int y) { return canWrite; });
     }
 
     internal static int Boundaries()
@@ -65,7 +86,7 @@ internal static class Tests
                     Native.SetCursorPos(points[i, 0], points[i, 1]);
                     Native.POINT start, end;
                     Native.GetCursorPos(out start);
-                    bool sent = Native.Nudge();
+                    bool sent = Native.Nudge() == NudgeResult.Sent;
                     System.Threading.Thread.Sleep(100);
                     Native.GetCursorPos(out end);
                     Check(sent && start.x == end.x && start.y == end.y,

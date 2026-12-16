@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 - 2026-12-16
+
+- The app now checks whether the cursor position was restored after a nudge and shows a status message if it was not.
+
 ## 1.1.0 - 2026-12-16
 
 - Changed: after a nudge the app now tries to restore the previous cursor position, to avoid drift at screen edges. The result of the restore is not checked.

@@ -41,7 +41,7 @@ For an artist's take on the same theme, see [Mouse Jigglers by Tara Kelton](http
 - Sends no clicks or keystrokes
 - Stops by itself after a time you choose
 - Pauses while the Windows session is locked
-- Tries to put the cursor back where it was after each nudge, including at screen edges
+- Tries to put the cursor back where it was after each nudge, including at screen edges, and tells you if it could not
 - Runs as a single instance
 - Minimizes to the notification area
 - No installation, administrator access, startup entry or network use
@@ -82,7 +82,7 @@ The result is `dist\KeepTeamsActive.exe`.
 
 ## How it works
 
-The app asks Windows how long you have been idle (`GetLastInputInfo`). Past your interval, it sends a one-pixel mouse move and its reverse (`SendInput`), then tries to restore the previous cursor position. The app does not check whether that restore succeeds.
+The app asks Windows how long you have been idle (`GetLastInputInfo`). Past your interval, it sends a one-pixel mouse move and its reverse (`SendInput`), then tries to restore the previous cursor position and reads it back. If it does not match, the app keeps running and says so in its status line.
 
 ## Limitations
 
